@@ -1,0 +1,58 @@
+name: sparse-ruling-set-flat-async-nic
+executable: bench/kascade
+output_path_option_name: "output-file"
+ncores: [3072, 6144]
+time_limit: 4
+graphs:
+  - generator: kagen
+    type: path
+    N: 22
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+config:
+  # Does flat async lose time inside the fabric? Per-message cost is 9.3 us at p=3072 and 13.2 us at p=6144
+  # (n=2^22, full density), while BriefKAsten sees no send backlog. Same runs as flat-async-cost c0/c1 with
+  # MPI provider info and psm2 statistics (retransmits/NAKs/receive-queue overflows if the NIC queues overflow).
+  # Submit: --cores 3072 6144 --max-cores 6144
+  # flat sync (reference)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    ENV:
+      I_MPI_DEBUG: "5"         # prints the OFI provider (psm2 expected on Omni-Path)
+      PSM2_PRINT_STATS: "-1"   # psm2 only: one stats file per process at finalize (./psm2-perf-stat-*)
+  # flat async, baseline (2 KiB buffers, idle flush default = all)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    ENV:
+      I_MPI_DEBUG: "5"         # prints the OFI provider (psm2 expected on Omni-Path)
+      PSM2_PRINT_STATS: "-1"   # psm2 only: one stats file per process at finalize (./psm2-perf-stat-*)
