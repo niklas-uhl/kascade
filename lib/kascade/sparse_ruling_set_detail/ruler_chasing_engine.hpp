@@ -1,6 +1,8 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <cstdint>
 #include <queue>
 #include <string>
@@ -37,6 +39,50 @@ constexpr auto from_wire(const WireRulerMessage& msg) -> kascade::RulerMessage {
           .ruler = std::get<1>(msg),
           .dist_from_ruler = std::bit_cast<rank_t>(std::get<2>(msg))};
 }
+
+// Diagnostic: with KASCADE_CHASE_TIMERS set, the async engine splits its loop time into receiving (poll), local
+// work, posting messages, and termination (idle flush + termination detection), as counters in nanoseconds.
+struct ChaseLoopTimers {
+  bool enabled = std::getenv("KASCADE_CHASE_TIMERS") != nullptr;
+  std::uint64_t init_ns = 0, poll_ns = 0, work_ns = 0, send_ns = 0, terminate_ns = 0;
+  std::uint64_t items = 0, sends = 0;
+
+  auto timed(std::uint64_t& acc, auto&& func) -> decltype(auto) {
+    if (!enabled) {
+      return func();
+    }
+    auto const start = std::chrono::steady_clock::now();
+    struct Stop {
+      std::uint64_t& acc;
+      std::chrono::steady_clock::time_point start;
+      ~Stop() {
+        acc += static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                              std::chrono::steady_clock::now() - start)
+                                              .count());
+      }
+    } stop{acc, start};
+    return func();
+  }
+
+  void record() const {
+    if (!enabled) {
+      return;
+    }
+    auto append = [](char const* name, std::uint64_t value) {
+      kamping::measurements::counter().append(
+          name, static_cast<std::int64_t>(value),
+          {kamping::measurements::GlobalAggregationMode::sum,
+           kamping::measurements::GlobalAggregationMode::max});
+    };
+    append("chase_init_ns", init_ns);
+    append("chase_poll_ns", poll_ns);
+    append("chase_work_ns", work_ns);  // includes send_ns
+    append("chase_send_ns", send_ns);
+    append("chase_terminate_ns", terminate_ns);
+    append("chase_items", items);
+    append("chase_sends", sends);
+  }
+};
 
 // One entry per engine invocation, like the other sparse ruling set counters.
 inline void record_queue_counters(auto const& queue) {
@@ -130,19 +176,26 @@ auto ruler_chasing_engine(SparseRulingSetConfig const& config,
         local_queue.push(from_wire(msg));
       }
     };
+    ChaseLoopTimers timers;
     auto enqueue_locally = [&](RulerMessage const& msg) { local_queue.push(msg); };
     auto send_to = [&](RulerMessage const& msg, int target) {
-      queue.post_message_blocking(to_wire(msg), target, on_message);
+      ++timers.sends;
+      timers.timed(timers.send_ns,
+                   [&] { queue.post_message_blocking(to_wire(msg), target, on_message); });
     };
-    initialize(enqueue_locally, send_to);
+    timers.timed(timers.init_ns, [&] { initialize(enqueue_locally, send_to); });
     do {  // NOLINT(*-avoid-do-while)
       while (!local_queue.empty()) {
-        queue.poll_throttled(on_message, config.briefkasten.poll_skip_threshold);
+        timers.timed(timers.poll_ns, [&] {
+          queue.poll_throttled(on_message, config.briefkasten.poll_skip_threshold);
+        });
         auto msg = local_queue.front();
         local_queue.pop();
-        work_on_item(msg, enqueue_locally, send_to);
+        ++timers.items;
+        timers.timed(timers.work_ns, [&] { work_on_item(msg, enqueue_locally, send_to); });
       }
-    } while (!queue.terminate(on_message));
+    } while (!timers.timed(timers.terminate_ns, [&] { return queue.terminate(on_message); }));
+    timers.record();
     record_queue_counters([&]() -> auto& {
       if constexpr (requires { queue.queue(); }) {
         return queue.queue();  // IndirectionAdapter
