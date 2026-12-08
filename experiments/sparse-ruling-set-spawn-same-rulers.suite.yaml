@@ -1,0 +1,180 @@
+name: sparse-ruling-set-spawn-same-rulers
+executable: bench/kascade
+output_path_option_name: "output-file"
+ncores: [48, 96, 192, 384, 768, 1536, 3072, 6144]
+time_limit: 4  # 2 killed the slowest flat arms at n=2^22, p>=1536 (I_MPI_JOB_TIMEOUT)
+threads_per_rank: [1]
+# tasks_per_node: 64
+graphs:
+  - generator: kagen
+    type: path
+    N: 16
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 18
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 20
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 22
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+config:
+  # Companion to sparse-ruling-set-spawn-vs-async: all arms start from the SAME initial rulers
+  # (the paper's ultimate-sanders, factor 2), so turning spawning off shows what spawning saves
+  # (sync rounds ~ (n/r) ln r instead of ~ n/r, smaller recursion without spawning), and async
+  # shows how much of that it recovers without spawning. Flat and grid, sync/async x spawn on/off.
+  # Submit up to 6144 cores: --cores 48 96 192 384 768 1536 3072 6144 --max-cores 6144
+  # flat, sync with spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-spawn: True
+  # flat, sync without spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-spawn: False
+  # flat, async with spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+  # flat, async without spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-spawn: False
+    sparse-ruling-set-async: True
+  # grid, sync with spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-spawn: True
+  # grid, sync without spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-spawn: False
+  # grid, async with spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-briefkasten-indirection: grid
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+  # grid, async without spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-briefkasten-indirection: grid
+    sparse-ruling-set-spawn: False
+    sparse-ruling-set-async: True
