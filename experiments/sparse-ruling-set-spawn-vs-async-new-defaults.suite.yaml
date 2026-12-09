@@ -1,0 +1,134 @@
+name: sparse-ruling-set-spawn-vs-async-new-defaults
+executable: bench/kascade
+output_path_option_name: "output-file"
+ncores: [48, 96, 192, 384, 768, 1536, 3072, 6144]
+time_limit: 4  # 2 killed the slowest flat arms at n=2^22, p>=1536 (I_MPI_JOB_TIMEOUT)
+threads_per_rank: [1]
+# tasks_per_node: 64
+graphs:
+  - generator: kagen
+    type: path
+    N: 16
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 18
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 20
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 22
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 5
+    scale_weak: True
+config:
+  # Rerun of the async arms of sparse-ruling-set-spawn-vs-async with the BriefKAsten settings going forward (proposed
+  # 0.6 defaults, BriefKAsten PR #48): buffer credits, credit window 16, 16 request slots, set by flag on the pin
+  # 70c65e5 (v0.5.0 + #45 + #46 off + #47). The original ran v0.5.0 defaults (element credits, w=8, 8 slots), with which
+  # flat async lost to sync at large p (n=2^22, p=6144: 12.5 s vs 9.8 s; 16 slots: 9.4 s, slot sweep). Sync arms are
+  # unaffected and stay from the original (sparse-ruling-set-spawn-vs-async). Same instances, core counts, c values.
+  # 8 configs x 4 instances x 8 core counts = 256 runs.
+  # Submit up to 6144 cores: --cores 48 96 192 384 768 1536 3072 6144 --max-cores 6144
+  # flat, async with spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: 16
+    sparse-ruling-set-briefkasten-buffer-credits: True
+    sparse-ruling-set-briefkasten-credit-buffers: 16
+  # flat, async without spawning
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate
+    sparse-ruling-set-spawn: False
+    sparse-ruling-set-ultimate-factor: [0.5, 1.0, 2.0]
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: 16
+    sparse-ruling-set-briefkasten-buffer-credits: True
+    sparse-ruling-set-briefkasten-credit-buffers: 16
+  # grid, async with spawning, chasing through the briefkasten grid indirection
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-briefkasten-indirection: grid
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: 16
+    sparse-ruling-set-briefkasten-buffer-credits: True
+    sparse-ruling-set-briefkasten-credit-buffers: 16
+  # grid, async without spawning, through the indirection (best c was 0.5 at large p, so 0.25 too)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-briefkasten-indirection: grid
+    sparse-ruling-set-ruler-selection: ultimate
+    sparse-ruling-set-spawn: False
+    sparse-ruling-set-ultimate-factor: [0.25, 0.5, 1.0]
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: 16
+    sparse-ruling-set-briefkasten-buffer-credits: True
+    sparse-ruling-set-briefkasten-credit-buffers: 16
