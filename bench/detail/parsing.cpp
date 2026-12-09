@@ -268,6 +268,9 @@ auto parse_args(std::span<char*> args) -> Config {
                  config.sparse_ruling_set.briefkasten.num_request_slots)
       ->check(CLI::PositiveNumber)
       ->group("Sparse Ruling Set");
+  app.add_flag("--sparse-ruling-set-briefkasten-complete-all-sends",
+               config.sparse_ruling_set.briefkasten.complete_all_sends)
+      ->group("Sparse Ruling Set");
   app.add_option("--sparse-ruling-set-briefkasten-send-backlog-capacity",
                  config.sparse_ruling_set.briefkasten.send_backlog_capacity,
                  "default|comm-size|<number>")

@@ -19,6 +19,8 @@ config:
   # 1.38x faster from 8 to 32 slots (request-slots, drain-fix); KaCCv2 async-grid got slower with more slots, but on
   # liskov shared memory. Same sweep here for flat and grid, sync of both as reference, timers off. Compare the knee
   # with experiments/slot-bench.sh (MPI alone) and the KaCCv2 slot sweep (gnm, rmat, rgg2d permuted).
+  # The last two configs repeat 8 and 32 slots with complete_all_sends (MPI_Testsome instead of one finished send
+  # per poll): if 8 slots with it comes close to 32 without, the slot count is not the lever. 14 runs.
   # Submit: --cores 6144 --max-cores 6144
   # flat sync (reference)
   - algorithm: SparseRulingSet
@@ -85,3 +87,40 @@ config:
     sparse-ruling-set-async: True
     sparse-ruling-set-briefkasten-indirection: "grid"
     sparse-ruling-set-briefkasten-request-slots: [8, 16, 32, 64]
+  # flat async, sends completed all per poll (Config::complete_all_sends)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: [8, 32]
+    sparse-ruling-set-briefkasten-complete-all-sends: True
+  # grid async, sends completed all per poll (Config::complete_all_sends)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: True
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-indirection: "grid"
+    sparse-ruling-set-briefkasten-request-slots: [8, 32]
+    sparse-ruling-set-briefkasten-complete-all-sends: True

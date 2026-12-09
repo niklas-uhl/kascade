@@ -100,6 +100,6 @@ FetchContent_Declare(
   GIT_REPOSITORY https://github.com/niklas-uhl/BriefKAsten
   # Pinned to a commit so "which briefkasten" is reproducible; bump deliberately.
   # GIT_SHALLOW omitted: a shallow clone cannot resolve an arbitrary commit.
-  GIT_TAG e67ddf953f9bb8d055e7433caa313d3ff937010f # v0.5.0 + drain polls before snapshot (PR #45)
+  GIT_TAG ff95e1d3f2a355056ac7bbc15dee567a5fa551a3 # v0.5.0 + PR #45 (drain polls before snapshot) + PR #46 (Config::complete_all_sends)
   SYSTEM)
 FetchContent_MakeAvailable(BriefKAsten)
