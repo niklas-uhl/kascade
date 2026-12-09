@@ -1,0 +1,66 @@
+name: sparse-ruling-set-async-drain-fix
+executable: bench/kascade
+output_path_option_name: "output-file"
+ncores: [6144]
+time_limit: 4
+graphs:
+  - generator: kagen
+    type: path
+    N: 20
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 3
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 22
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 3
+    scale_weak: True
+config:
+  # BriefKAsten PR #45 (e67ddf9): the termination drain polls before snapshotting the buffer map. With 8 slots,
+  # 99.7% of 53.6k drains per PE stopped at the first target after copying ~5.2k map entries (request-slots
+  # suite, n22: 14.5 s with 8 slots, 10.5 s with 32, sync 9.8 s). If the snapshot was the cost, 8 slots should
+  # now come close to 32 and chase_terminate_ns per call should drop from 37 us towards 13 us.
+  # Submit: --cores 6144 --max-cores 6144 (~9 node-hours)
+  # flat sync (reference)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+  # flat async, chase timers on (as in request-slots)
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: [8, 32]
+    ENV:
+      KASCADE_CHASE_TIMERS: "1"
