@@ -139,6 +139,9 @@ auto ruler_chasing_engine(SparseRulingSetConfig const& config,
   briefkasten_config.credit_unit = config.briefkasten.buffer_credits
                                        ? briefkasten::CreditUnit::buffers
                                        : briefkasten::CreditUnit::elements;
+  if (config.briefkasten.credit_buffers > 0) {
+    briefkasten_config.num_credit_buffers = config.briefkasten.credit_buffers;
+  }
   switch (config.briefkasten.idle_flush) {
     case IdleFlush::off:
       briefkasten_config.idle_flush = briefkasten::IdleFlush::off;

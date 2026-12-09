@@ -108,6 +108,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(BriefkastenConfig,
                                    num_request_slots,
                                    complete_all_sends,
                                    buffer_credits,
+                                   credit_buffers,
                                    indirection);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SparseRulingSetConfig,
                                    base_algorithm,

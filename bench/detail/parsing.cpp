@@ -274,6 +274,10 @@ auto parse_args(std::span<char*> args) -> Config {
   app.add_flag("--sparse-ruling-set-briefkasten-buffer-credits",
                config.sparse_ruling_set.briefkasten.buffer_credits)
       ->group("Sparse Ruling Set");
+  app.add_option("--sparse-ruling-set-briefkasten-credit-buffers",
+                 config.sparse_ruling_set.briefkasten.credit_buffers,
+                 "credit window per peer in buffers, 0: library default")
+      ->group("Sparse Ruling Set");
   app.add_option("--sparse-ruling-set-briefkasten-send-backlog-capacity",
                  config.sparse_ruling_set.briefkasten.send_backlog_capacity,
                  "default|comm-size|<number>")

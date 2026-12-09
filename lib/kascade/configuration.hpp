@@ -93,6 +93,8 @@ struct BriefkastenConfig {
   // Count flow-control credit in buffers instead of elements (briefkasten's Config::credit_unit):
   // bounds the messages in flight per peer, not only the payload. Default off.
   bool buffer_credits = false;
+  // Credit window per peer in buffers (briefkasten's Config::num_credit_buffers); 0: library default (8).
+  std::size_t credit_buffers = 0;
   BriefkastenIndirection indirection = BriefkastenIndirection::library_default;
 
   [[nodiscard]] auto use_indirection(bool use_grid_communication) const -> bool {
