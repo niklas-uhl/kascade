@@ -107,6 +107,10 @@ inline void record_queue_counters(auto const& queue) {
   // stalls and flow control: where a sender waits for a send slot or receiver credit
   append("bk_buffer_stalls", queue.num_buffer_stalls());
   append("bk_termination_drains", queue.num_termination_drains());
+  append("bk_drains", queue.num_drains());
+  append("bk_drain_early_stops", queue.num_drain_early_stops());
+  append("bk_drain_targets", queue.num_drain_targets());  // buffers snapshotted, summed over drains
+  append("bk_drain_targets_left", queue.num_drain_targets_left());
   append("bk_drain_capacity_waits", queue.num_drain_capacity_waits());
   append("bk_overflow_capacity_waits", queue.num_overflow_capacity_waits());
   append("bk_parked_for_capacity", queue.num_parked_for_capacity());
@@ -130,6 +134,7 @@ auto ruler_chasing_engine(SparseRulingSetConfig const& config,
                           ruler_chasing::async_tag /* tag */) {
   briefkasten::Config briefkasten_config;
   briefkasten_config.local_threshold_bytes = config.briefkasten.local_threshold;
+  briefkasten_config.num_request_slots = config.briefkasten.num_request_slots;
   switch (config.briefkasten.idle_flush) {
     case IdleFlush::off:
       briefkasten_config.idle_flush = briefkasten::IdleFlush::off;

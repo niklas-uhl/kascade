@@ -85,6 +85,8 @@ struct BriefkastenConfig {
   // Send backlog behind the MPI request slots: "default" (briefkasten's choice, 0 under flow
   // control), "comm-size", or a number. An explicit value survives flow control.
   std::string send_backlog_capacity = "default";
+  // MPI request slots, i.e. sends in flight per rank (briefkasten's Config::num_request_slots, default 8).
+  std::size_t num_request_slots = 8;
   BriefkastenIndirection indirection = BriefkastenIndirection::library_default;
 
   [[nodiscard]] auto use_indirection(bool use_grid_communication) const -> bool {

@@ -1,0 +1,52 @@
+name: sparse-ruling-set-async-request-slots
+executable: bench/kascade
+output_path_option_name: "output-file"
+ncores: [6144]
+time_limit: 4
+graphs:
+  - generator: kagen
+    type: path
+    N: 20
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 3
+    scale_weak: True
+  - generator: kagen
+    type: path
+    N: 22
+    permute: True
+    extra_args:
+      statistics-level: extensive-reduced-output
+      input-processing: none
+      verify-level: 0
+      iterations: 3
+    scale_weak: True
+config:
+  # Flat async n=2^22 p=6144: 74% of the chase is spent in terminate(), i.e. ranks idle waiting for records, and
+  # every idle flush ends on full send slots (8 Isends in flight) while messages carry only 6.8 records.
+  # If the slot limit starves the chain, more slots cut chase_terminate_ns. Same timers + drain counters.
+  # n20 vs n22: avg buffers per termination drain (bk_drain_targets / bk_drains) should track the in-flight
+  # records per PE (balls) over p-1 destinations (bins).
+  # Submit: --cores 6144 --max-cores 6144 (~9 node-hours)
+  # flat async
+  - algorithm: SparseRulingSet
+    sparse-ruling-set-sync-locality-aware: True
+    sparse-ruling-set-ruler-propagation-use-aggregation: [False]
+    sparse-ruling-set-reverse-list-locality-aware: [True]
+    sparse-ruling-set-post-invert: [True]
+    sparse-ruling-set-post-invert-detect-leaves: [False]
+    sparse-ruling-set-base-algorithm: [SparseRulingSet]
+    sparse-ruling-set-cache-owners: [True]
+    sparse-ruling-set-use-local-contraction: [True]
+    pointer-doubling-fallback-allgather-size-ratio: [3]
+    sparse-ruling-set-use-grid-communication: False
+    sparse-ruling-set-ruler-selection: ultimate-sanders
+    sparse-ruling-set-ultimate-sanders-factor: [2.0]
+    sparse-ruling-set-spawn: True
+    sparse-ruling-set-async: True
+    sparse-ruling-set-briefkasten-request-slots: [8, 32, 128]
+    ENV:
+      KASCADE_CHASE_TIMERS: "1"
