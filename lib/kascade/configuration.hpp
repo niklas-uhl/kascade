@@ -90,6 +90,9 @@ struct BriefkastenConfig {
   // Complete every finished send per poll (MPI_Testsome) instead of one (MPI_Testany); briefkasten's
   // Config::complete_all_sends, default off.
   bool complete_all_sends = false;
+  // Count flow-control credit in buffers instead of elements (briefkasten's Config::credit_unit):
+  // bounds the messages in flight per peer, not only the payload. Default off.
+  bool buffer_credits = false;
   BriefkastenIndirection indirection = BriefkastenIndirection::library_default;
 
   [[nodiscard]] auto use_indirection(bool use_grid_communication) const -> bool {

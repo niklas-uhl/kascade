@@ -136,6 +136,9 @@ auto ruler_chasing_engine(SparseRulingSetConfig const& config,
   briefkasten_config.local_threshold_bytes = config.briefkasten.local_threshold;
   briefkasten_config.num_request_slots = config.briefkasten.num_request_slots;
   briefkasten_config.complete_all_sends = config.briefkasten.complete_all_sends;
+  briefkasten_config.credit_unit = config.briefkasten.buffer_credits
+                                       ? briefkasten::CreditUnit::buffers
+                                       : briefkasten::CreditUnit::elements;
   switch (config.briefkasten.idle_flush) {
     case IdleFlush::off:
       briefkasten_config.idle_flush = briefkasten::IdleFlush::off;
