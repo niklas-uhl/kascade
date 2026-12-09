@@ -68,6 +68,11 @@ auto lexical_cast(const std::string& input, IdleFlush& idle_flush) -> bool {
   idle_flush = input_json.template get<kascade::IdleFlush>();
   return idle_flush != kascade::IdleFlush::invalid;
 }
+auto lexical_cast(const std::string& input, CreditUnit& credit_unit) -> bool {
+  nlohmann::json input_json = input;
+  credit_unit = input_json.template get<kascade::CreditUnit>();
+  return credit_unit != kascade::CreditUnit::invalid;
+}
 auto lexical_cast(const std::string& input, BriefkastenIndirection& indirection) -> bool {
   nlohmann::json input_json = input;
   indirection = input_json.template get<kascade::BriefkastenIndirection>();
@@ -265,14 +270,21 @@ auto parse_args(std::span<char*> args) -> Config {
                config.sparse_ruling_set.briefkasten.idle_flush_fixed_start)
       ->group("Sparse Ruling Set");
   app.add_option("--sparse-ruling-set-briefkasten-request-slots",
-                 config.sparse_ruling_set.briefkasten.num_request_slots)
-      ->check(CLI::PositiveNumber)
+                 config.sparse_ruling_set.briefkasten.num_request_slots,
+                 "MPI request slots, 0: library default")
+      ->check(CLI::NonNegativeNumber)
       ->group("Sparse Ruling Set");
   app.add_flag("--sparse-ruling-set-briefkasten-complete-all-sends",
                config.sparse_ruling_set.briefkasten.complete_all_sends)
       ->group("Sparse Ruling Set");
-  app.add_flag("--sparse-ruling-set-briefkasten-buffer-credits",
-               config.sparse_ruling_set.briefkasten.buffer_credits)
+  app.add_option("--sparse-ruling-set-briefkasten-credit-unit",
+                 config.sparse_ruling_set.briefkasten.credit_unit,
+                 "default|elements|buffers")
+      ->group("Sparse Ruling Set");
+  // shorthand for --sparse-ruling-set-briefkasten-credit-unit buffers (suites before briefkasten v0.6.0)
+  app.add_flag_callback(
+         "--sparse-ruling-set-briefkasten-buffer-credits",
+         [&config]() { config.sparse_ruling_set.briefkasten.credit_unit = kascade::CreditUnit::buffers; })
       ->group("Sparse Ruling Set");
   app.add_option("--sparse-ruling-set-briefkasten-credit-buffers",
                  config.sparse_ruling_set.briefkasten.credit_buffers,

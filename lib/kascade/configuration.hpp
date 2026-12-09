@@ -75,6 +75,10 @@ enum class IdleFlush : std::uint8_t { library_default, off, all, stale, invalid 
 // library_default: follow use_grid_communication.
 enum class BriefkastenIndirection : std::uint8_t { library_default, none, grid, invalid };
 
+// What one unit of briefkasten's flow-control credit is (briefkasten::CreditUnit). library_default:
+// buffers since briefkasten v0.6.0 (elements before).
+enum class CreditUnit : std::uint8_t { library_default, elements, buffers, invalid };
+
 struct BriefkastenConfig {
   std::size_t local_threshold = 2048;
   std::size_t poll_skip_threshold = 1000;
@@ -85,15 +89,17 @@ struct BriefkastenConfig {
   // Send backlog behind the MPI request slots: "default" (briefkasten's choice, 0 under flow
   // control), "comm-size", or a number. An explicit value survives flow control.
   std::string send_backlog_capacity = "default";
-  // MPI request slots, i.e. sends in flight per rank (briefkasten's Config::num_request_slots, default 8).
-  std::size_t num_request_slots = 8;
+  // MPI request slots, i.e. sends in flight per rank (briefkasten's Config::num_request_slots);
+  // 0: library default (16 since v0.6.0, 8 before).
+  std::size_t num_request_slots = 0;
   // Complete every finished send per poll (MPI_Testsome) instead of one (MPI_Testany); briefkasten's
   // Config::complete_all_sends, default off.
   bool complete_all_sends = false;
-  // Count flow-control credit in buffers instead of elements (briefkasten's Config::credit_unit):
-  // bounds the messages in flight per peer, not only the payload. Default off.
-  bool buffer_credits = false;
-  // Credit window per peer in buffers (briefkasten's Config::num_credit_buffers); 0: library default (8).
+  // Flow-control credit unit (briefkasten's Config::credit_unit). buffers bounds the messages in flight
+  // per peer, elements only the payload.
+  CreditUnit credit_unit = CreditUnit::library_default;
+  // Credit window per peer in buffers (briefkasten's Config::num_credit_buffers); 0: library default
+  // (16 since v0.6.0, 8 before).
   std::size_t credit_buffers = 0;
   BriefkastenIndirection indirection = BriefkastenIndirection::library_default;
 
